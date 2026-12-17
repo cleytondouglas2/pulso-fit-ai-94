@@ -2,9 +2,9 @@ FROM php:8.3-cli-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
  && docker-php-ext-install curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/argus
-COPY deployment/woovi-production-preflight.php ./
+COPY deployment/woovi-production-preflight.php deployment/WooviPayout.php deployment/woovi_payout_test.php ./
 COPY deployment/woovi-production-public/ ./public/
-RUN php -l woovi-production-preflight.php && php -l public/index.php
+RUN php -l woovi-production-preflight.php && php -l public/index.php && php -l WooviPayout.php && php woovi_payout_test.php
 USER www-data
 EXPOSE 10000
 CMD ["sh","-c","php -d display_errors=0 /opt/argus/woovi-production-preflight.php; exec php -d display_errors=0 -S 0.0.0.0:${PORT:-10000} -t /opt/argus/public /opt/argus/public/index.php"]
