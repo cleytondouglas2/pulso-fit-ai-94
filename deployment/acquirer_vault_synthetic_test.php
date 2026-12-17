@@ -47,4 +47,13 @@ try {
  AcquirerControl::handle($db,'GET','/api/admin/acquirer/status',['id'=>'test','role'=>'reseller']);
  throw new RuntimeException('Reseller accessed Super Admin credentials');
 } catch(ApiError $e){if($e->status!==403)throw $e;}
+$woovi='synthetic_woovi_appid_123456';
+invokeAcq('validatePair',['payout','woovi',$woovi,'','']);
+invokeAcq('store',[$db,'payout','draft','woovi','Woovi',$woovi,'','synthetic_actor']);
+$w=invokeAcq('current',[$db,'payout','draft']);
+if($w['provider']!=='woovi'||$w['key']!==$woovi||$w['secret']!=='')throw new RuntimeException('Woovi draft roundtrip failed');
+foreach([['finance','woovi',$woovi,'',''],['pix','woovi',$woovi,'unexpected','']] as $bad){
+ try{invokeAcq('validatePair',$bad);throw new RuntimeException('Unsafe Woovi configuration accepted');}
+ catch(ApiError $e){if($e->status!==422)throw $e;}
+}
 echo "PASS: encrypted draft roundtrip, active credentials unchanged, no plaintext in database, unknown provider fail-closed, 422 validation, 403 reseller denial, no external PSP traffic.\n";

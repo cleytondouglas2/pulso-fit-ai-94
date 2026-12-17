@@ -12,11 +12,11 @@ async function save(ev){
    slot:E('argus-acq-slot').value,provider:E('argus-acq-provider').value,
    provider_label:E('argus-acq-other-name').value.trim(),
    api_key:E('argus-acq-key').value.trim(),
-   api_secret:E('argus-acq-secret').value.trim(),otp:code
+   api_secret:E('argus-acq-provider').value==='woovi'?'':E('argus-acq-secret').value.trim(),otp:code
   });
   E('argus-acq-key').value='';E('argus-acq-secret').value='';E('argus-acq-otp').value='';
   note(res.message||'Rascunho salvo. Teste antes de ativar.');
-  E('argus-acq-activate').disabled=E('argus-acq-provider').value!=='misticpay';
+  E('argus-acq-activate').disabled=E('argus-acq-provider').value!=='misticpay'||E('argus-acq-slot').value!=='finance';
  } catch(err){note('Não foi possível salvar: '+err.message)}
  finally {b.disabled=false}
 }
@@ -41,7 +41,18 @@ function ready(){
  form.addEventListener('submit',save);
  E('argus-acq-test-draft').addEventListener('click',probeDraft);
  E('argus-acq-activate').addEventListener('click',activate);
- E('argus-acq-provider').addEventListener('change',e=>{E('argus-acq-other').hidden=e.target.value!=='other';E('argus-acq-activate').disabled=e.target.value!=='misticpay'});
+ const syncProvider=()=>{
+  const v=E('argus-acq-provider').value,w=v==='woovi',slot=E('argus-acq-slot').value;
+  E('argus-acq-other').hidden=v!=='other';
+  E('argus-acq-secret-label').hidden=w;
+  E('argus-acq-secret').required=!w;
+  E('argus-acq-key-label').textContent=w?'AppID Woovi (produção)':'Nova API Key';
+  E('argus-acq-key').maxLength=w?1024:256;
+  E('argus-acq-activate').disabled=v!=='misticpay'||slot!=='finance';
+  if(w)note('Woovi: salve o AppID e teste a conexão. A ativação financeira ainda está bloqueada.');
+ };
+ E('argus-acq-provider').addEventListener('change',()=>{E('argus-acq-key').value='';E('argus-acq-secret').value='';syncProvider()});
+ syncProvider();
  E('argus-acq-close').addEventListener('click',()=>{form.reset();E('argus-acq-editor').hidden=true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();

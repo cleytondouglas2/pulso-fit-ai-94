@@ -7,7 +7,7 @@ async function refresh(){
  const box=el('argus-acq-cards');if(!box)return;
  try{
   const r=await api('/api/admin/acquirer/status');rows=r.slots||[];
-  box.innerHTML=rows.map(x=>'<article class="argus-acq-card"><h3>'+safe(x.label)+'</h3><p>Adquirente: '+safe(x.provider)+'</p><div class="argus-acq-state" id="argus-acq-state-'+x.slot+'">Aguardando verificação</div><dl><div><dt>API Key</dt><dd>'+safe(x.key_masked)+'</dd></div><div><dt>Origem</dt><dd>'+safe(x.source)+'</dd></div></dl>'+(x.draft?'<p class="argus-acq-draft">Configuração pendente de aprovação</p>':'')+'<div class="argus-acq-card-actions"><button class="btn secondary" type="button" data-monitor="'+x.slot+'">Testar conexão</button><button class="btn secondary" type="button" data-config="'+x.slot+'">Configurar</button></div><small id="argus-acq-last-'+x.slot+'"></small></article>').join('');
+  box.innerHTML=rows.map(x=>'<article class="argus-acq-card"><h3>'+safe(x.label)+'</h3><p>Adquirente: '+safe(x.provider)+'</p><div class="argus-acq-state" id="argus-acq-state-'+x.slot+'">Aguardando verificação</div><dl><div><dt>API Key</dt><dd>'+safe(x.key_masked)+'</dd></div><div><dt>Origem</dt><dd>'+safe(x.source)+'</dd></div></dl>'+(x.draft?'<p class="argus-acq-draft">Configuração pendente: '+safe(x.draft_provider||'Rascunho')+'</p>':'')+'<div class="argus-acq-card-actions"><button class="btn secondary" type="button" data-monitor="'+x.slot+'">Testar conexão</button><button class="btn secondary" type="button" data-config="'+x.slot+'">Configurar</button></div><small id="argus-acq-last-'+x.slot+'"></small></article>').join('');
   el('argus-acq-status').textContent='Status atualizado em '+new Date().toLocaleString('pt-BR');
  }catch(e){el('argus-acq-status').textContent='Consulta não concluída: '+e.message}
 }
@@ -26,7 +26,11 @@ function configure(slot){
  el('argus-acq-heading').textContent=r.label;
  el('argus-acq-current').textContent='Ativa: '+r.provider+' · '+r.key_masked;
  el('argus-acq-editor').hidden=false;
- el('argus-acq-activate').disabled=!r.draft;
+ const provider=el('argus-acq-provider');
+ provider.querySelector('option[value="woovi"]').disabled=slot==='finance';
+ provider.value=r.draft_provider_id==='woovi'&&slot!=='finance'?'woovi':(r.draft_provider_id==='other'?'other':'misticpay');
+ provider.dispatchEvent(new Event('change'));
+ el('argus-acq-activate').disabled=!(r.draft_provider_id==='misticpay'&&slot==='finance');
  el('argus-acq-editor').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function init(){

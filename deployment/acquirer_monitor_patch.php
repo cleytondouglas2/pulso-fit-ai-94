@@ -76,15 +76,15 @@ $screen=<<<'HTML'
     <input id="argus-acq-slot" name="slot" type="hidden">
     <div class="argus-acq-form-grid">
      <label>Adquirente
-      <select id="argus-acq-provider" name="provider"><option value="misticpay">MisticPay (integrada)</option><option value="other">Outra adquirente (rascunho)</option></select>
+      <select id="argus-acq-provider" name="provider"><option value="misticpay">MisticPay (integrada)</option><option value="woovi">Woovi (homologação)</option><option value="other">Outra adquirente (rascunho)</option></select>
      </label>
      <label id="argus-acq-other" hidden>Nome da nova adquirente
       <input id="argus-acq-other-name" name="provider_label" maxlength="80" autocomplete="off">
      </label>
-     <label>Nova API Key
-      <input id="argus-acq-key" name="api_key" autocomplete="off" spellcheck="false" maxlength="256" required>
+     <label><span id="argus-acq-key-label">Nova API Key</span>
+      <input id="argus-acq-key" name="api_key" type="password" autocomplete="new-password" spellcheck="false" maxlength="1024" required>
      </label>
-     <label>Novo API Secret
+     <label id="argus-acq-secret-label">Novo API Secret
       <input id="argus-acq-secret" name="api_secret" type="password" autocomplete="new-password" spellcheck="false" maxlength="256" required>
      </label>
      <label>Código atual do autenticador 2FA
@@ -111,6 +111,6 @@ acqPatch($admin,'</head>',
  '<link rel="stylesheet" href="/static/acquirer-monitor.css?v=1"></head>',
  'acquirer CSS');
 acqPatch($admin,'</body>',
- '<script defer src="/static/acquirer-monitor.js?v=2"></script><script defer src="/static/acquirer-editor.js?v=2"></script></body>',
+ '<script defer src="/static/acquirer-monitor.js?v=3"></script><script defer src="/static/acquirer-editor.js?v=3"></script></body>',
  'acquirer JS');
 echo "PASS: read-only acquirer monitor mounted with protected API; credential draft actions fail closed until authenticated editor is available.\n";

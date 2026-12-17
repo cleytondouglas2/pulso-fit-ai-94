@@ -125,6 +125,20 @@ final class AcquirerControl {
     }
     /** Never accepts a customer-entered API URL. No charges, withdrawals or mutation. */
     private static function probe(string $slot,string $provider,string $key,string $secret):array {
+        if($provider==='woovi'){
+            if(!in_array($slot,['pix','payout'],true)||$key===''||preg_match('/[\x00-\x20\x7f]/',$key))
+                return ['status'=>'not_configured','http'=>null,'message'=>'Informe um AppID Woovi válido para Pix ou saques.'];
+            if(!function_exists('curl_init'))return ['status'=>'unavailable','http'=>null,'message'=>'cURL indisponível.'];
+            $url='https://api.woovi.com/api/v1/'.($slot==='payout'?'payment':'charge').'?limit=1';
+            $ch=curl_init($url);
+            curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_HTTPHEADER=>['Authorization: '.$key,'Accept: application/json'],
+                CURLOPT_RETURNTRANSFER=>true,CURLOPT_WRITEFUNCTION=>static fn($ch,$chunk)=>strlen($chunk),
+                CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>9,CURLOPT_FOLLOWLOCATION=>false,
+                CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
+            $raw=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+            $status=$raw===false?'unavailable':match($http){200=>'online',401=>'invalid_credentials',403=>'insufficient_permissions',429=>'rate_limited',default=>'unavailable'};
+            return ['status'=>$status,'http'=>$http?:null,'message'=>$status==='online'?'Consulta Woovi autenticada. Movimentações e ativação permanecem bloqueadas até homologação financeira.':'Não foi possível validar o escopo de consulta Woovi.','checked_at'=>gmdate('c'),'read_only'=>true];
+        }
         if($provider!=='misticpay')return ['status'=>'adapter_required','http'=>null,
             'message'=>'Adquirente cadastrada como rascunho. Integração de endpoints ainda necessária.'];
         if($key===''||$secret==='')return ['status'=>'not_configured','http'=>null,
@@ -176,6 +190,11 @@ final class AcquirerControl {
         return $total;
     }
     private static function validatePair(string $slot,string $provider,string $key,string $secret,string $label):void {
+        if($provider==='woovi'){
+            if(!in_array($slot,['pix','payout'],true)||strlen($key)<8||strlen($key)>1024||$secret!==''||preg_match('/[\x00-\x20\x7f]/',$key))
+                self::fail('Woovi requer apenas AppID válido para Pix ou saques.');
+            return;
+        }
         if(!in_array($provider,['misticpay','other'],true))self::fail('Selecione uma adquirente válida.');
         if(strlen($key)<8||strlen($key)>256||strlen($secret)<12||strlen($secret)>256||
            preg_match('/[\x00-\x1f\x7f]/',$key.$secret))
@@ -218,7 +237,7 @@ final class AcquirerControl {
                     'key_present'=>$active['key']!==''&&$active['secret']!=='',
                     'source'=>$record?'Painel Argus Pay':'Variáveis protegidas do servidor',
                     'updated_at'=>$record['changed_at']??null,
-                    'draft'=>!!$draft,'draft_provider'=>$draft['provider_label']??null,
+                    'draft'=>!!$draft,'draft_provider'=>$draft['provider_label']??null,'draft_provider_id'=>$draft['provider']??null,
                     'draft_updated_at'=>$draft['changed_at']??null
                 ];
             }
@@ -244,7 +263,7 @@ final class AcquirerControl {
             self::validatePair($slot,$provider,$key,$secret,$label);
             $db->pdo()->beginTransaction();
             try {
-                self::store($db,$slot,'draft',$provider,$provider==='misticpay'?'MisticPay':$label,
+                self::store($db,$slot,'draft',$provider,$provider==='misticpay'?'MisticPay':($provider==='woovi'?'Woovi':$label),
                     $key,$secret,(string)$actor['id']);
                 $db->pdo()->commit();
             }catch(\Throwable $e){if($db->pdo()->inTransaction())$db->pdo()->rollBack();throw $e;}
