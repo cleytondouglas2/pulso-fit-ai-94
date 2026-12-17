@@ -1,0 +1,11 @@
+FROM php:8.3-cli-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
+ && docker-php-ext-install curl \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/argus
+COPY deployment/WooviSandbox.php deployment/woovi_sandbox_test.php ./
+COPY deployment/woovi-sandbox-public/ ./public/
+RUN php -l WooviSandbox.php && php -l public/index.php && php woovi_sandbox_test.php
+USER www-data
+EXPOSE 10000
+CMD ["sh","-c","exec php -d display_errors=0 -S 0.0.0.0:${PORT:-10000} -t /opt/argus/public /opt/argus/public/index.php"]
