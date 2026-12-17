@@ -1,0 +1,18 @@
+name: Argus Woovi sandbox contract
+on:
+  push:
+    branches: [argus-woovi-sandbox]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP and run synthetic fixtures
+        run: |
+          php -v
+          php -l deployment/WooviSandbox.php
+          php -l deployment/woovi_sandbox_test.php
+          php deployment/woovi_sandbox_test.php
